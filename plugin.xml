@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Containers>
+  <PluginURL>https://raw.githubusercontent.com/julesdg6/unraid-docker-template-mcp/main/unraid-docker-template-mcp.plg</PluginURL>
+  <PluginArk>https://raw.githubusercontent.com/julesdg6/unraid-docker-template-mcp/main/unraid-docker-template-mcp.plg</PluginArk>
+  <Name>Docker Template MCP</Name>
+  <Icon>https://raw.githubusercontent.com/julesdg6/unraid-docker-template-mcp/main/icon.png</Icon>
+  <OverView>MCP server for managing Unraid Docker container templates. Fix missing WebUI links, icons, and metadata.</OverView>
+  <Description>Exposes tools via Model Context Protocol to scan, audit, and auto-fix Docker container templates. Add missing WebUI URLs, icons, support links, and project URLs automatically.</Description>
+  <Category>Tools:Management</Category>
+  <Beta>False</Beta>
+  <Changes/>
+</Containers>
