@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE plugin SYSTEM "plugin.dtd">
+<plugin>
+  <name>Unraid Docker Template MCP</name>
+  <tag>unraid-docker-template-mcp</tag>
+  <version>1.0.0</version>
+  <icon>https://raw.githubusercontent.com/julesdg6/unraid-docker-template-mcp/main/icon.png</icon>
+  <overview>MCP server for managing Unraid Docker templates and installing containers from Community Applications catalog.</overview>
+  <description>
+    Provides MCP (Model Context Protocol) tools for:
+    - Scanning and fixing Docker template metadata (WebUI, icons, support URLs)
+    - Searching Community Applications catalog
+    - Installing containers from CA or custom specifications
+    - Managing template XML files
+    
+    This plugin enables AI assistants and automation tools to manage Docker containers on Unraid through a standardized MCP interface.
+  </description>
+  <category>Utilities</category>
+  <requires>
+    <unraid>7.2.0</unraid>
+  </requires>
+  <pkg_files>
+    <file name="src/server.py" target="/usr/local/emhttp/plugins/unraid-docker-template-mcp/src/server.py"/>
+    <file name="requirements.txt" target="/usr/local/emhttp/plugins/unraid-docker-template-mcp/requirements.txt"/>
+    <file name="README.md" target="/usr/local/emhttp/plugins/unraid-docker-template-mcp/README.md"/>
+  </pkg_files>
+  <install>
+    <![CDATA[
+#!/bin/bash
+
+# Create plugin directory
+PLUGIN_DIR="/usr/local/emhttp/plugins/unraid-docker-template-mcp"
+mkdir -p "$PLUGIN_DIR/src"
+
+# Copy files
+cp /tmp/unraid-docker-template-mcp/src/server.py "$PLUGIN_DIR/src/"
+cp /tmp/unraid-docker-template-mcp/requirements.txt "$PLUGIN_DIR/"
+cp /tmp/unraid-docker-template-mcp/README.md "$PLUGIN_DIR/"
+
+# Install Python dependencies
+pip3 install -r "$PLUGIN_DIR/requirements.txt"
+
+# Make server executable
+chmod +x "$PLUGIN_DIR/src/server.py"
+
+# Create symlink for easy access
+ln -sf "$PLUGIN_DIR/src/server.py" /usr/local/bin/unraid-docker-template-mcp
+
+echo "Unraid Docker Template MCP installed successfully!"
+echo "MCP server available at: $PLUGIN_DIR/src/server.py"
+    ]]>
+  </install>
+  <remove>
+    <![CDATA[
+#!/bin/bash
+
+# Remove plugin directory
+rm -rf /usr/local/emhttp/plugins/unraid-docker-template-mcp
+
+# Remove symlink
+rm -f /usr/local/bin/unraid-docker-template-mcp
+
+echo "Unraid Docker Template MCP removed successfully!"
+    ]]>
+  </remove>
+  <config>
+    <![CDATA[
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE page SYSTEM "page.dtd">
+<page>
+  <title>Unraid Docker Template MCP Configuration</title>
+  <section name="general">
+    <label>General Settings</label>
+    <var name="ENABLE_MCP" default="true">
+      <label>Enable MCP Server</label>
+      <description>Enable or disable the MCP server</description>
+    </var>
+    <var name="LOG_LEVEL" default="info">
+      <label>Log Level</label>
+      <description>Logging level (debug, info, warning, error)</description>
+    </var>
+  </section>
+</page>
+    ]]>
+  </config>
+</plugin>
