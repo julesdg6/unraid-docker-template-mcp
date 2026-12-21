@@ -1,0 +1,192 @@
+Author="Hermes Agent"
+Title="Docker Template MCP"
+Type="php"
+Menu="Docker:3"
+Cond="$var['fsState'] == 'Started'"
+---
+<?php
+$pluginDir = '/usr/local/emhttp/plugins/unraid-docker-template-mcp';
+$configFile = '/boot/config/plugins/unraid-docker-template-mcp.cfg';
+
+// Load configuration
+$config = [];
+if (file_exists($configFile)) {
+    $lines = file($configFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        if (strpos($line, '=') !== false) {
+            list($key, $value) = explode('=', $line, 2);
+            $config[trim($key)] = trim($value);
+        }
+    }
+}
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $config['ENABLE_MCP'] = isset($_POST['ENABLE_MCP']) ? 'true' : 'false';
+    $config['LOG_LEVEL'] = $_POST['LOG_LEVEL'] ?? 'info';
+    
+    // Save configuration
+    $output = '';
+    foreach ($config as $key => $value) {
+        $output .= "{$key}={$value}\n";
+    }
+    file_put_contents($configFile, $output);
+    
+    echo '<div class="alert alert-success">Configuration saved successfully!</div>';
+}
+
+// Check if plugin is installed
+$pluginInstalled = file_exists("$pluginDir/src/server.py");
+$symlinkExists = file_exists('/usr/local/bin/unraid-docker-template-mcp');
+
+// Get tool count if available
+$toolCount = 0;
+if ($pluginInstalled) {
+    $output = shell_exec("cd $pluginDir && python3 -c 'from src.server import list_tools; import asyncio; tools = asyncio.run(list_tools()); print(len(tools))' 2>/dev/null");
+    $toolCount = intval(trim($output));
+}
+?>
+
+<div class="plugin-page">
+    <h1>Unraid Docker Template MCP</h1>
+    
+    <div class="alert <?php echo $pluginInstalled ? 'alert-success' : 'alert-warning'; ?>">
+        <?php if ($pluginInstalled): ?>
+            <strong>Status:</strong> Plugin installed and operational<br>
+            <strong>Location:</strong> <?php echo $pluginDir; ?><br>
+            <strong>Symlink:</strong> /usr/local/bin/unraid-docker-template-mcp<br>
+            <strong>Tools:</strong> <?php echo $toolCount; ?> MCP tools available
+        <?php else: ?>
+            <strong>Status:</strong> Plugin not installed<br>
+            Please install the plugin using the .plg file in /boot/config/plugins/
+        <?php endif; ?>
+    </div>
+
+    <h2>Description</h2>
+    <p>
+        The Unraid Docker Template MCP server provides Model Context Protocol (MCP) tools for managing 
+        Docker container templates and installing containers from the Community Applications catalog.
+    </p>
+
+    <h2>Available Tools</h2>
+    <div class="row">
+        <div class="col-md-6">
+            <h3>Template Management</h3>
+            <ul>
+                <li><strong>scan_templates</strong> - Find templates with missing metadata</li>
+                <li><strong>get_template</strong> - Get full template details</li>
+                <li><strong>auto_fix_template</strong> - Infer and fix missing fields</li>
+                <li><strong>update_template_field</strong> - Update specific field</li>
+                <li><strong>fix_all_missing_webui</strong> - Batch fix WebUI links</li>
+                <li><strong>audit_templates</strong> - Comprehensive audit report</li>
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <h3>Installation</h3>
+            <ul>
+                <li><strong>search_ca_catalog</strong> - Search Community Applications catalog</li>
+                <li><strong>get_ca_template</strong> - Get template details from CA</li>
+                <li><strong>install_container</strong> - Install from CA or custom spec</li>
+                <li><strong>install_from_xml</strong> - Install from XML string</li>
+            </ul>
+        </div>
+    </div>
+
+    <h2>Configuration</h2>
+    <form method="post">
+        <div class="form-group">
+            <label>
+                <input type="checkbox" name="ENABLE_MCP" <?php echo ($config['ENABLE_MCP'] ?? 'true') === 'true' ? 'checked' : ''; ?>>
+                Enable MCP Server
+            </label>
+        </div>
+        
+        <div class="form-group">
+            <label for="LOG_LEVEL">Log Level:</label>
+            <select name="LOG_LEVEL" id="LOG_LEVEL" class="form-control">
+                <option value="debug" <?php echo ($config['LOG_LEVEL'] ?? 'info') === 'debug' ? 'selected' : ''; ?>>Debug</option>
+                <option value="info" <?php echo ($config['LOG_LEVEL'] ?? 'info') === 'info' ? 'selected' : ''; ?>>Info</option>
+                <option value="warning" <?php echo ($config['LOG_LEVEL'] ?? 'info') === 'warning' ? 'selected' : ''; ?>>Warning</option>
+                <option value="error" <?php echo ($config['LOG_LEVEL'] ?? 'info') === 'error' ? 'selected' : ''; ?>>Error</option>
+            </select>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Save Configuration</button>
+    </form>
+
+    <h2>Usage</h2>
+    <p>The MCP server uses stdio transport and is designed to be used by MCP clients. To connect:</p>
+    <pre><code># Via Python
+from src.server import list_tools, call_tool
+import asyncio
+
+tools = await list_tools()
+result = await call_tool('audit_templates', {})</code></pre>
+
+    <h2>Installation</h2>
+    <?php if (!$pluginInstalled): ?>
+        <p>To install the plugin:</p>
+        <ol>
+            <li>Go to Plugins tab in Unraid web UI</li>
+            <li>Click "Install Plugin"</li>
+            <li>Select <code>unraid-docker-template-mcp.plg</code></li>
+            <li>Click "Install"</li>
+        </ol>
+    <?php else: ?>
+        <p>The plugin is already installed. To uninstall:</p>
+        <ol>
+            <li>Go to Plugins tab in Unraid web UI</li>
+            <li>Find "Unraid Docker Template MCP"</li>
+            <li>Click "Remove"</li>
+        </ol>
+    <?php endif; ?>
+
+    <h2>Documentation</h2>
+    <p>For more information, see:</p>
+    <ul>
+        <li><a href="/web/plugins/unraid-docker-template-mcp/README.md">README.md</a></li>
+        <li><a href="/web/plugins/unraid-docker-template-mcp/INSTALLATION_TOOLS.md">Installation Tools Documentation</a></li>
+        <li><a href="https://github.com/julesdg6/unraid-docker-template-mcp">GitHub Repository</a></li>
+    </ul>
+</div>
+
+<style>
+.plugin-page {
+    padding: 20px;
+}
+.plugin-page h1 {
+    margin-bottom: 20px;
+}
+.plugin-page h2 {
+    margin-top: 30px;
+    margin-bottom: 15px;
+}
+.plugin-page .alert {
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 4px;
+}
+.plugin-page .alert-success {
+    background-color: #dff0d8;
+    border-color: #d6e9c6;
+    color: #3c763d;
+}
+.plugin-page .alert-warning {
+    background-color: #fcf8e3;
+    border-color: #faebcc;
+    color: #8a6d3b;
+}
+.plugin-page pre {
+    background-color: #f5f5f5;
+    padding: 15px;
+    border-radius: 4px;
+    overflow-x: auto;
+}
+.plugin-page ul {
+    list-style-type: disc;
+    margin-left: 20px;
+}
+.plugin-page li {
+    margin-bottom: 5px;
+}
+</style>
